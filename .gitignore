@@ -1,0 +1,22 @@
+# Ignore everything in ~/.config by default
+*
+
+# Re-include .gitignore itself
+!.gitignore
+
+# Track specific config directories
+!hypr/
+!waybar/
+!kitty/
+!fish/
+!quickshell/
+!micro/
+!fontconfig/
+!gtk-3.0/
+!autostart/
+
+# Inside tracked folders, ignore common cache/state files if needed
+**/__pycache__/
+*.log
+*.tmp
+*.bak
