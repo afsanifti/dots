@@ -21,10 +21,13 @@ Item {
     readonly property color surfaceTint: pick("surface_tint")
     readonly property color onSurface: pick("on_surface")
     readonly property color onSecondary: pick("on_secondary")
+    readonly property color surfaceContainerLow: palette["surface_container_low"]
+        || (onSecondary.a > 0 ? Qt.darker(onSecondary, 1.75) : "#1f1a1f")
     readonly property color surfaceContainer: palette["surface_container"]
-        || (onSecondary.a > 0 ? Qt.darker(onSecondary, 1.55) : "#221a24")
-    readonly property color surfaceHighest: palette["surface_container_highest"]
-        || (onSecondary.a > 0 ? Qt.darker(onSecondary, 1.15) : "#2e2431")
+        || (onSecondary.a > 0 ? Qt.darker(onSecondary, 1.55) : "#19131b")
+    readonly property color surfaceContainerLowest: palette["surface_container_lowest"]
+        || (onSecondary.a > 0 ? Qt.darker(onSecondary, 2.1) : "#110d11")
+    readonly property color darkBase: Qt.darker(surfaceContainerLowest, 1.15)
 
     function mix(a, b, f) {
         return Qt.rgba(a.r + (b.r - a.r) * f, a.g + (b.g - a.g) * f,
@@ -44,7 +47,7 @@ Item {
             while ((m = re.exec(text)) !== null) found[m[1]] = m[2]
             root.palette = found
             for (const n of ["surface_tint", "on_surface", "on_secondary",
-                              "surface_container", "surface_container_highest"])
+                              "surface_container_low", "surface_container", "surface_container_lowest"])
                 if (!found[n]) console.warn("colors.css is missing", n)
         }
     }
@@ -106,7 +109,7 @@ Item {
         radius: height / 2
         // 1px gradient border
         gradient: Gradient {
-            GradientStop { position: 0; color: Qt.alpha(root.surfaceContainer, 0.70) }
+            GradientStop { position: 0; color: Qt.alpha(root.surfaceContainer, 0.65) }
             GradientStop { position: 1; color: Qt.alpha(root.surfaceTint, 0.70) }
         }
 
@@ -116,12 +119,12 @@ Item {
             anchors.margins: 1
             radius: height / 2
             gradient: Gradient {
-                GradientStop { position: 0.00; color: root.surfaceHighest }
-                GradientStop { position: 0.52; color: root.surfaceHighest }
-                GradientStop { position: 1.00; color: root.mix(root.surfaceHighest, root.surfaceTint, 0.32) }
+                GradientStop { position: 0.00; color: root.darkBase }
+                GradientStop { position: 0.38; color: root.surfaceContainerLowest }
+                GradientStop { position: 0.76; color: root.mix(root.surfaceContainerLowest, root.surfaceTint, 0.22) }
+                GradientStop { position: 1.00; color: root.mix(root.surfaceContainerLowest, root.surfaceTint, 0.34) }
             }
 
-            // CSS: inset 0 -6px 9px -3px alpha(surface_tint, 0.56)
             Canvas {
                 id: insetCanvas
                 anchors.fill: parent
@@ -146,8 +149,8 @@ Item {
                             // inset shadow: pill shifted up 3px (6 offset - 3 spread), blur sigma 4.5
                             const t = dist(x + 0.5, y + 3.5) / 4.5
                             const soft = 1 / (1 + Math.exp(-1.7 * t))
-                            const lower = Math.max(0, Math.min(1, (y + 0.5 - 8) / (r - 8)))  // none along the top
-                            const a = 0.56 * soft * edge * lower
+                            const lower = Math.max(0, Math.min(1, (y + 0.5 - 3) / (r - 3)))  // wider vertical reach
+                            const a = 0.48 * soft * edge * lower
                             if (a < 0.004) continue
                             ctx.fillStyle = Qt.rgba(tint.r, tint.g, tint.b, a)
                             ctx.fillRect(x, y, 1, 1)
@@ -196,7 +199,7 @@ Item {
                         bottomLeftRadius: joinLeft ? 4 : 13
                         topRightRadius: joinRight ? 4 : 13
                         bottomRightRadius: joinRight ? 4 : 13
-                        color: cell.active ? root.surfaceTint : Qt.alpha(root.surfaceContainer, 0.85)
+                        color: cell.active ? root.surfaceTint : Qt.alpha(root.surfaceContainerLow, 0.85)
                     }
 
                     IconImage {

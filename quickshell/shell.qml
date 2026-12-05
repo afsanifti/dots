@@ -1,14 +1,36 @@
-// Top-level Hyprland status bar shell
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 
 ShellRoot {
     id: root
 
+    property bool overviewOpen: false
+
     SystemClock { id: clock; precision: SystemClock.Minutes }
 
     Notifications {}
+
+    Process {
+        id: toggleWatch
+        running: true
+        command: ["sh", "-c", "rm -f /tmp/qs_overview_fifo && mkfifo /tmp/qs_overview_fifo && while true; do cat /tmp/qs_overview_fifo; done"]
+        stdout: SplitParser {
+            onRead: line => {
+                const cmd = line.trim();
+                if (cmd === "toggle") root.overviewOpen = !root.overviewOpen;
+                else if (cmd === "open") root.overviewOpen = true;
+                else if (cmd === "close") root.overviewOpen = false;
+            }
+        }
+    }
+
+    WorkspaceOverview {
+        id: overviewOverlay
+        open: root.overviewOpen
+        onRequestClose: root.overviewOpen = false
+    }
 
     PanelWindow {
         id: panel
@@ -20,7 +42,6 @@ ShellRoot {
         WlrLayershell.layer: WlrLayer.Overlay
         mask: Region { item: barRow }
 
-        // Top-to-bottom status bar gradient matching Waybar window#waybar
         Rectangle {
             anchors.fill: parent
             gradient: Gradient {
@@ -37,14 +58,12 @@ ShellRoot {
             anchors.leftMargin: 16
             anchors.rightMargin: 16
 
-            // Left: active window or desktop indicator
             ActiveWindow {
                 id: leftWindow
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
             }
 
-            // Center: day, workspace pill, and clock/date
             Row {
                 id: centerCluster
                 anchors.centerIn: parent
@@ -67,7 +86,6 @@ ShellRoot {
                 }
             }
 
-            // Right: Wi-Fi, battery pill, and tertiary bun.svg
             StatusIndicators {
                 id: rightStatus
                 anchors.right: parent.right

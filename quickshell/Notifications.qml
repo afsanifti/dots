@@ -1,5 +1,5 @@
 pragma ComponentBehavior: Bound
-// Compact top-right notification popup with the same gradient logic as WorkspacePill.qml
+// Compact top-right notification popup with darker surface_container_lowest base
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -16,9 +16,10 @@ Scope {
     readonly property color onSurface: pick("on_surface")
     readonly property color onSecondary: pick("on_secondary")
     readonly property color surfaceContainer: palette["surface_container"]
-        || (onSecondary.a > 0 ? Qt.darker(onSecondary, 1.55) : "#221a24")
-    readonly property color surfaceHighest: palette["surface_container_highest"]
-        || (onSecondary.a > 0 ? Qt.darker(onSecondary, 1.15) : "#2e2431")
+        || (onSecondary.a > 0 ? Qt.darker(onSecondary, 1.75) : "#19131b")
+    readonly property color surfaceLowest: palette["surface_container_lowest"]
+        || (onSecondary.a > 0 ? Qt.darker(onSecondary, 2.1) : "#110d11")
+    readonly property color darkBase: Qt.darker(surfaceLowest, 1.15)
 
     function mix(a, b, f) {
         return Qt.rgba(a.r + (b.r - a.r) * f, a.g + (b.g - a.g) * f,
@@ -66,9 +67,9 @@ Scope {
             anchors.margins: 1
             radius: surface.corner - 1
             gradient: Gradient {
-                GradientStop { position: 0.00; color: root.surfaceHighest }
-                GradientStop { position: 0.52; color: root.surfaceHighest }
-                GradientStop { position: 1.00; color: root.mix(root.surfaceHighest, root.surfaceTint, 0.32) }
+                GradientStop { position: 0.00; color: root.darkBase }
+                GradientStop { position: 0.52; color: root.surfaceLowest }
+                GradientStop { position: 1.00; color: root.mix(root.surfaceLowest, root.surfaceTint, 0.32) }
             }
 
             Canvas {
@@ -198,7 +199,7 @@ Scope {
             x: card.x + card.width - width + 4
             y: 0
             width: 28; height: 28; radius: 8
-            color: root.surfaceHighest
+            color: root.surfaceLowest
 
             Text {
                 anchors.centerIn: parent

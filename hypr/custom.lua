@@ -122,3 +122,12 @@ hl.bind(mainMod .. " + SHIFT + ALT + S", hl.dsp.exec_cmd('mkdir -p ~/Pictures &&
 hl.on("hyprland.start", function()
     hl.exec_cmd("pkill -f ws_overlay.py; ~/.config/waybar/scripts/ws_overlay.py")
 end)
+
+-- Move focused window to workspace (Super + Alt + 0..9)
+for i = 1, 10 do
+    local key = i % 10
+    hl.bind(mainMod .. " + ALT + " .. key, hl.dsp.window.move({ workspace = i }))
+end
+
+-- WorkspaceOverview SUPER toggle
+hl.bind("Super_L", hl.dsp.exec_cmd("/home/knoight/.config/hypr/scripts/toggle_overview.sh"), { release = true })
