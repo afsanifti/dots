@@ -4,18 +4,36 @@
 # Re-include .gitignore itself
 !.gitignore
 
-# Track specific config directories
+# Track selected config directories and their contents
 !hypr/
+!hypr/**
 !waybar/
+!waybar/**
 !kitty/
+!kitty/**
 !fish/
+!fish/**
 !quickshell/
+!quickshell/**
 !micro/
+!micro/**
 !fontconfig/
+!fontconfig/**
 !gtk-3.0/
+!gtk-3.0/**
 !autostart/
+!autostart/**
+!matugen/
+!matugen/**
+!luciole/
+!luciole/**
 
-# Inside tracked folders, ignore common cache/state files if needed
+# Ignore runtime state, backups, and bundled/generated files inside allowed dirs
+fish/fish_variables
+micro/backups/
+micro/backups/**
+micro/syntax/
+micro/syntax/**
 **/__pycache__/
 *.log
 *.tmp

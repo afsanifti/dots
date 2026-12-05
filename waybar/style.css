@@ -1,0 +1,138 @@
+@import "colors.css";
+* {
+  border: none;
+  font-family: "Inter", "JetBrainsMono Nerd Font", sans-serif;
+  font-size: 14px;
+  color: #ffffff;
+}
+window#waybar {
+  background-color: transparent;
+  background-image: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.48) 0%,
+    rgba(0, 0, 0, 0.16) 55%,
+    rgba(0, 0, 0, 0.0) 100%
+  );
+  border: none;
+  box-shadow: none;
+}
+
+#clock.day {
+  font-size: 15px;
+  font-weight: 400;
+  margin-right: 12px;
+  color: #ffffff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+}
+#custom-workspaces {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  min-width: 256px;
+  min-height: 28px;
+}
+
+
+
+
+
+
+
+
+#clock.time, #clock.date {
+  font-size: 15px;
+  font-weight: 400;
+  color: #ffffff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+}
+#custom-dot {
+  font-size: 11px;
+  margin: 0 8px;
+  color: #ffffff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+}
+#clock.date {
+  margin-right: 18px;
+}
+#network {
+  color: @primary;
+  font-size: 17px;
+  margin-right: 12px;
+}
+#battery {
+  background-color: @primary;
+  color: @on_primary;
+  font-weight: 700;
+  font-size: 10px;
+  border-radius: 5px;
+  padding: 2px 6px;
+  margin: 13px 14px 13px 0;
+  box-shadow: 2px 0 0 -1px @primary;
+}
+#custom-power {
+  background-color: @tertiary;
+  border-radius: 10px;
+  min-width: 22px;
+  min-height: 28px;
+  margin: 9px 28px 9px 0;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+}
+
+
+
+
+
+#custom-app-arrow {
+  min-width: 20px;
+  min-height: 28px;
+  margin-left: 16px;
+  margin-right: 10px;
+  background-image: url("/home/knoight/.config/waybar/assets/arrow.svg");
+  background-size: 20px 18px;
+  background-repeat: no-repeat;
+  background-position: center;
+}
+
+#custom-app-title {
+  margin-left: 0px;
+  padding: 0px;
+}
+
+#workspaces {
+  margin-top: 4px;
+  margin-bottom: 2px;
+
+  padding: 4px 6px 1px 6px;}
+
+#clock {
+  font-family: "Google Sans Flex", sans-serif;
+  font-weight: 500;
+  color: #ffffff;
+  padding: 0px 8px;
+}
+
+
+
+
+
+#workspaces {
+  border: 1px solid rgba(230, 224, 233, 0.24);
+  border-radius: 999px;
+  padding: 4px 10px;
+}
+
+#custom-clock {
+  font-family: "Google Sans Flex", sans-serif;
+  font-weight: 500;
+  color: #ffffff;
+  margin-right: 10px;
+  padding: 0px 6px;
+}
+
+#custom-day {
+  font-family: "Google Sans Flex", sans-serif;
+  font-weight: 500;
+  color: #f3edf7;
+  margin-left: 28px;
+  padding: 0px 6px;
+}

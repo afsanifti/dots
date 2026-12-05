@@ -1,0 +1,92 @@
+{
+  "layer": "top",
+  "position": "top",
+  "height": 34,
+  "margin-top": 4,
+  "margin-left": 0,
+  "margin-right": 0,
+  "modules-left": [
+    "custom/app-arrow",
+    "custom/app-title"
+  ],
+  "modules-center": [
+    "custom/workspaces"
+  ],
+  "modules-right": [
+    "network",
+    "battery",
+    "custom/power"
+  ],
+  "custom/app-arrow": {
+    "format": "\u00a0",
+    "tooltip": false
+  },
+  "hyprland/workspaces": {
+    "format": "{icon}",
+    "on-click": "activate",
+    "all-outputs": true,
+    "persistent-workspaces": {
+      "*": 16
+    },
+    "format-icons": {
+      "active": "\uf192",
+      "default": "{windows}",
+      "empty": "\u2022"
+    },
+    "window-rewrite-default": "\udb82\udcc6",
+    "window-rewrite": {
+      "class<kitty>": "\uf489",
+      "class<Alacritty>": "\uf489",
+      "class<foot>": "\uf489",
+      "class<helium>": "\uf268",
+      "class<google-chrome>": "\uf268",
+      "class<chromium>": "\uf268",
+      "class<firefox>": "\uf269",
+      "class<zen>": "\uf269",
+      "class<code>": "\udb82\ude1e",
+      "class<code-oss>": "\udb82\ude1e",
+      "class<obsidian>": "\udb82\udc2e",
+      "class<org.gnome.Nautilus>": "\udb80\ude4b",
+      "class<thunar>": "\udb80\ude4b",
+      "class<discord>": "\uf1ff",
+      "class<vesktop>": "\uf1ff",
+      "class<spotify>": "\uf1bc",
+      "class<mpv>": "\uf36e",
+      "class<vlc>": "\udb81\udd7c",
+      "class<figma>": "\uef47",
+      "class<gimp>": "\uf338"
+    },
+    "format-window-separator": ""
+  },
+  "custom/dot": {
+    "format": "\u25cf",
+    "tooltip": false
+  },
+  "network": {
+    "format-wifi": "\udb82\udd28",
+    "format-ethernet": "\udb80\ude00",
+    "format-disconnected": "\udb82\udd2d",
+    "tooltip-format": "{essid} ({signalStrength}%)"
+  },
+  "battery": {
+    "format": "{capacity}",
+    "format-charging": "\uf0e7 {capacity}",
+    "interval": 15
+  },
+  "custom/power": {
+    "format": " ",
+    "tooltip": false,
+    "on-click": "vicinae toggle"
+  },
+  "custom/workspaces": {
+    "format": " ",
+    "tooltip": false
+  },
+  "custom/app-title": {
+    "exec": "/home/knoight/.config/waybar/app_title.py",
+    "return-type": "json",
+    "format": "{}",
+    "tooltip": false
+  },
+  "margin-bottom": 0
+}

@@ -1,0 +1,10 @@
+/* macOS-style alternating list rows for Lutris and GTK3 apps */
+treeview.view:nth-child(odd),
+list row:nth-child(odd):not(:hover):not(:selected) {
+    background-color: rgba(255, 255, 255, 0.035);
+}
+
+treeview.view:nth-child(even),
+list row:nth-child(even):not(:hover):not(:selected) {
+    background-color: rgba(0, 0, 0, 0.12);
+}

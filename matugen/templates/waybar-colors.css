@@ -1,0 +1,7 @@
+@define-color primary {{colors.primary.dark.hex}};
+@define-color on_primary {{colors.on_primary.dark.hex}};
+@define-color on_secondary {{colors.on_secondary.dark.hex}};
+@define-color surface_tint {{colors.surface_tint.dark.hex}};
+@define-color surface_tint_rgb {{colors.surface_tint.dark.rgb}};
+@define-color tertiary {{colors.tertiary.dark.hex}};
+@define-color on_surface {{colors.on_surface.dark.hex}};
