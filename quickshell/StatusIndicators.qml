@@ -169,7 +169,7 @@ spacing: 14
 Text {
 anchors.verticalCenter: parent.verticalCenter
 text: statusRow.wifiGlyph
-color: statusRow.wifiConnected ? statusRow.accentColor : Qt.alpha(statusRow.accentColor, 0.4)
+color: statusRow.wifiConnected ? "#ffffff" : Qt.alpha("#ffffff", 0.4)
 font.family: "Material Symbols Rounded"
 font.pixelSize: 22
 font.variableAxes: ({ "FILL": 1, "wght": 500, "GRAD": 0, "opsz": 24 })
@@ -189,7 +189,7 @@ anchors.verticalCenter: parent.verticalCenter
 Text {
 anchors.centerIn: parent
 text: "\uf304"
-color: statusRow.batteryCharging ? statusRow.chargingColor : statusRow.accentColor
+color: statusRow.batteryCharging ? statusRow.chargingColor : "#ffffff"
 font.family: "Material Symbols Rounded"
 font.pixelSize: 27
 font.variableAxes: ({ "FILL": 1, "wght": 600, "GRAD": 0, "opsz": 24 })

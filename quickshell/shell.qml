@@ -8,31 +8,32 @@ ShellRoot {
 
     SystemClock { id: clock; precision: SystemClock.Minutes }
 
+    Notifications {}
+
     PanelWindow {
         id: panel
         anchors { top: true; left: true; right: true }
         margins.top: 0
-        implicitHeight: 44
+        implicitHeight: 48
         color: "transparent"
         exclusionMode: ExclusionMode.Auto
         WlrLayershell.layer: WlrLayer.Overlay
         mask: Region { item: barRow }
 
-    // Top-to-bottom status bar gradient matching Waybar window#waybar
-Rectangle {
-    anchors.fill: parent
-    gradient: Gradient {
-        GradientStop { position: 0.00; color: Qt.rgba(0, 0, 0, 0.48) }
-        GradientStop { position: 0.55; color: Qt.rgba(0, 0, 0, 0.16) }
-        GradientStop { position: 1.00; color: Qt.rgba(0, 0, 0, 0.0) }
-    }
-}
+        // Top-to-bottom status bar gradient matching Waybar window#waybar
+        Rectangle {
+            anchors.fill: parent
+            gradient: Gradient {
+                GradientStop { position: 0.00; color: Qt.rgba(0, 0, 0, 0.48) }
+                GradientStop { position: 0.55; color: Qt.rgba(0, 0, 0, 0.16) }
+                GradientStop { position: 1.00; color: Qt.rgba(0, 0, 0, 0.0) }
+            }
+        }
 
         Item {
-
-            anchors.topMargin: 4
             id: barRow
             anchors.fill: parent
+            anchors.topMargin: 4
             anchors.leftMargin: 16
             anchors.rightMargin: 16
 

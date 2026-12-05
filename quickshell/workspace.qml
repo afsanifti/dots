@@ -190,11 +190,20 @@ Item {
                     }
 
                     MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            wsPillRoot.activeWs = cell.ws
-                            Quickshell.execDetached(["hyprctl", "dispatch", "workspace", `${cell.ws}`])
+                    id: cellMouse
+                    anchors.fill: parent
+                    z: 10
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        if (typeof wsPillRoot !== "undefined") wsPillRoot.activeWs = cell.ws
+                        else if (typeof root !== "undefined") root.activeWs = cell.ws
+                        if (typeof Hyprland !== "undefined" && typeof Hyprland.dispatch === "function") {
+                            Hyprland.dispatch("workspace " + cell.ws)
+                        }
+                        Quickshell.execDetached(["hyprctl", "dispatch", "workspace", String(cell.ws)])
+                    }
+                }`])
                         }
                     }
                 }

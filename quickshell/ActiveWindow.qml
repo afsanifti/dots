@@ -143,7 +143,7 @@ Item {
                 text: activeWin.appName
                 color: "#ffffff"
                 font.family: "Roboto Serif"
-                font.italic: true
+                font.italic: false
                 font.pixelSize: 16
                 font.weight: Font.Normal
                 font.variableAxes: ({ "wdth": 125, "wght": 400, "GRAD": -35, "opsz": 16 })
@@ -157,7 +157,7 @@ Item {
                 font.family: "Google Sans Flex"
                 font.pixelSize: 12
                 font.weight: Font.Medium
-                font.variableAxes: ({ "wdth": 115, "wght": 500, "ROND": 99 })
+                font.variableAxes: ({ "wdth": 110, "wght": 500, "ROND": 99 })
                 elide: Text.ElideRight
             }
         }

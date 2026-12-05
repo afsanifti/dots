@@ -8,5 +8,5 @@ Text {
     font.pixelSize: 14
     font.weight: Font.Medium
     font.letterSpacing: 0.5
-    font.variableAxes: ({ "wdth": 120, "wght": 550, "ROND": 99 })
+    font.variableAxes: ({ "wdth": 110, "wght": 500, "ROND": 99 })
 }

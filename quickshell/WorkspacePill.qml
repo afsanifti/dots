@@ -11,8 +11,10 @@ Item {
     implicitWidth: pill.width
     implicitHeight: pill.height
 
+    readonly property string helperPath: Quickshell.env("HOME") + "/.config/quickshell/ws_ipc.py"
+
     // ---------- colors ----------
-    // All taken from matugen's output (colors.css), with darker fallbacks when missing.
+    // All taken from matugen\x27s output (colors.css), with darker fallbacks when missing.
     property var palette: ({})
     function pick(name) { return palette[name] || "transparent" }
 
@@ -50,52 +52,43 @@ Item {
     // ---------- Hyprland state ----------
     property int activeWs: 1
     property var firstWindow: ({})   // ws id -> { address, cls }
-    property bool refreshPending: false
 
-    function refresh() {
-        if (query.running) refreshPending = true
-        else query.running = true
+    Component.onCompleted: {
+        DesktopEntries.applications.values
     }
 
-    function apply(json) {
-        const data = JSON.parse(json)
-        const occ = {}
-        for (const c of data.clients) {
-            const ws = c.workspace ? c.workspace.id : -1
-            if (ws < 1 || ws > 8) continue
-            if (!occ[ws]) occ[ws] = []
-            occ[ws].push({ address: c.address, cls: (c["class"] || "").toLowerCase() })
-        }
-        // keep showing the first window's icon while that window is still there
-        const next = {}
-        for (const ws in occ) {
-            const old = firstWindow[ws]
-            next[ws] = old && occ[ws].some(w => w.address === old.address) ? old : occ[ws][0]
-        }
-        firstWindow = next
-        activeWs = data.active.id
+    function applyLine(line) {
+        const clean = (line || "").trim()
+        if (!clean) return
+        try {
+            const data = JSON.parse(clean)
+            if (data.activeWs !== undefined && data.activeWs !== null) {
+                const n = parseInt(data.activeWs, 10)
+                if (!isNaN(n) && n >= 1 && n <= 8) root.activeWs = n
+            }
+            const wsMap = data.workspaces || {}
+            const next = {}
+            for (let ws = 1; ws <= 8; ws++) {
+                const win = wsMap[String(ws)]
+                if (win && win.cls) {
+                    next[ws] = { address: win.address || "", cls: String(win.cls).toLowerCase() }
+                }
+            }
+            root.firstWindow = next
+        } catch (e) {}
+    }
+
+    function switchToWorkspace(ws) {
+        root.activeWs = ws
+        Quickshell.execDetached(["python3", root.helperPath, "focus", String(ws)])
     }
 
     Process {
-        id: query
-        command: ["sh", "-c",
-            "printf '{\"active\":'; hyprctl -j activeworkspace; " +
-            "printf ',\"clients\":'; hyprctl -j clients; printf '}'"]
+        id: watcher
+        command: ["python3", root.helperPath, "watch"]
         running: true
-        stdout: StdioCollector { onStreamFinished: root.apply(text) }
-        onRunningChanged: {
-            if (!running && root.refreshPending) {
-                root.refreshPending = false
-                Qt.callLater(root.refresh)
-            }
-        }
-    }
-
-    Connections {
-        target: Hyprland
-        function onRawEvent(event) {
-            if (["workspace", "focusedmon", "openwindow", "closewindow", "movewindow"].includes(event.name))
-                root.refresh()
+        stdout: SplitParser {
+            onRead: function(line) { root.applyLine(line) }
         }
     }
 
@@ -138,28 +131,28 @@ Item {
                 onHeightChanged: requestPaint()
                 onPaint: {
                     const ctx = getContext("2d")
-                    const w = width, h = height
-                    ctx.clearRect(0, 0, w, h)
+                    const w = width, h = height, r = h / 2
+                    ctx.reset()
                     if (w <= 0 || h <= 0) return
-                    // blur approximated with stacked, offset layers
-                    const z = [-1.86, -1.28, -0.92, -0.62, -0.36, -0.12,
-                                0.12, 0.36, 0.62, 0.92, 1.28, 1.86]
-                    const a = 1 - Math.pow(1 - 0.56, 1 / z.length)
-                    ctx.save()
-                    ctx.beginPath()
-                    ctx.roundedRect(0, 0, w, h, h / 2, h / 2)
-                    ctx.clip()
-                    ctx.fillRule = Qt.OddEvenFill
-                    ctx.fillStyle = Qt.rgba(tint.r, tint.g, tint.b, a)
-                    for (const q of z) {
-                        const e = 3 + q * 4.5
-                        const hh = h + 2 * e
-                        ctx.beginPath()
-                        ctx.rect(-40, -40, w + 80, h + 80)
-                        ctx.roundedRect(-e, -e - 6, w + 2 * e, hh, hh / 2, hh / 2)
-                        ctx.fill()
+                    // signed distance to the pill outline (negative = inside)
+                    function dist(x, y) {
+                        const dx = x - Math.max(r, Math.min(w - r, x))
+                        return Math.sqrt(dx * dx + (y - r) * (y - r)) - r
                     }
-                    ctx.restore()
+                    // per pixel, so the glow follows the rounded ends
+                    for (let y = 0; y < h; y++) {
+                        for (let x = 0; x < w; x++) {
+                            const edge = Math.max(0, Math.min(1, 0.5 - dist(x + 0.5, y + 0.5)))
+                            // inset shadow: pill shifted up 3px (6 offset - 3 spread), blur sigma 4.5
+                            const t = dist(x + 0.5, y + 3.5) / 4.5
+                            const soft = 1 / (1 + Math.exp(-1.7 * t))
+                            const lower = Math.max(0, Math.min(1, (y + 0.5 - 8) / (r - 8)))  // none along the top
+                            const a = 0.56 * soft * edge * lower
+                            if (a < 0.004) continue
+                            ctx.fillStyle = Qt.rgba(tint.r, tint.g, tint.b, a)
+                            ctx.fillRect(x, y, 1, 1)
+                        }
+                    }
                 }
             }
         }
@@ -224,8 +217,7 @@ Item {
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: Quickshell.execDetached(
-                            ["hyprctl", "dispatch", "workspace", `${cell.ws}`])
+                        onClicked: root.switchToWorkspace(cell.ws)
                     }
                 }
             }

@@ -15,7 +15,7 @@ QtObject {
     readonly property color onSurface: pick("on_surface")
     readonly property color onSecondary: pick("on_secondary")
     readonly property color onPrimary: pick("on_primary")
-    readonly property color surfaceContainer: palette["surface_container"]
+    readonly property color surfaceContainer: palette["surface_container_lowest"]
         || (onSecondary.a > 0 ? Qt.darker(onSecondary, 1.55) : "#221a24")
     readonly property color surfaceHighest: palette["surface_container_highest"]
         || (onSecondary.a > 0 ? Qt.darker(onSecondary, 1.15) : "#2e2431")
