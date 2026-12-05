@@ -32,6 +32,8 @@ Item {
     }
 
     readonly property color iconTint: Theme.tertiary.a > 0 ? Theme.tertiary : "#eab8c8"
+    property int arrowRevision: 0
+    onIconTintChanged: arrowRevision += 1
 
     implicitWidth: row.implicitWidth
     implicitHeight: 34
@@ -91,7 +93,8 @@ Item {
                 id: arrowImg
                 anchors.fill: parent
                 visible: activeWin.isDesktop && status === Image.Ready
-                source: "file://" + Quickshell.env("HOME") + "/.config/quickshell/assets/arrow-tertiary.svg"
+                cache: false
+                source: "file://" + Quickshell.env("HOME") + "/.config/quickshell/assets/arrow-tertiary.svg?v=" + activeWin.arrowRevision
                 sourceSize: Qt.size(48, 48)
                 fillMode: Image.PreserveAspectFit
                 smooth: true

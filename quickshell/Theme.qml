@@ -25,6 +25,14 @@ QtObject {
                        a.b + (b.b - a.b) * f, a.a + (b.a - a.a) * f)
     }
 
+
+    property var _pollTimer: Timer {
+        interval: 1000
+        running: true
+        repeat: true
+        onTriggered: colorsFile.reload()
+    }
+
     property var _colorsFile: FileView {
         id: colorsFile
         path: Quickshell.env("HOME") + "/.config/waybar/colors.css"

@@ -1,9 +1,14 @@
 [config]
 reload_apps = true
 
-[config.reload_apps_list]
-waybar = true
-
 [templates.waybar]
-input_path = "~/.config/matugen/templates/waybar-colors.css"
+input_path = "~/.config/matugen/templates/waybar.css"
 output_path = "~/.config/waybar/colors.css"
+
+[templates.qs_arrow]
+input_path = "~/.config/quickshell/assets/arrow-tertiary.tpl.svg"
+output_path = "~/.config/quickshell/assets/arrow-tertiary.svg"
+
+[templates.qs_bun]
+input_path = "~/.config/quickshell/assets/bun-tertiary.tpl.svg"
+output_path = "~/.config/quickshell/assets/bun-tertiary.svg"

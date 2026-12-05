@@ -1,4 +1,4 @@
-// Right-side status indicators: larger Wi-Fi & battery glyphs plus tertiary bun.svg
+// Right-side status indicators: Wi-Fi, fast udev-driven green battery + bolt.svg, and bun.svg
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -11,9 +11,14 @@ Item {
     property int batteryPercent: 100
     property bool batteryCharging: false
     property bool hasBattery: true
+    property bool chargePending: false
 
     readonly property color accentColor: Theme.surfaceTint.a > 0 ? Theme.surfaceTint : "#d4b5ea"
+    readonly property color chargingColor: "#39ff88"
     readonly property color bunColor: Theme.tertiary.a > 0 ? Theme.tertiary : "#eab8c8"
+    property int svgRevision: 0
+    onBunColorChanged: svgRevision += 1
+    onBatteryChargingChanged: svgRevision += 1
 
     readonly property string wifiGlyph: {
         if (!statusRow.wifiConnected) return "\ue1da"
@@ -24,14 +29,38 @@ Item {
         return "\uf0b0"
     }
 
+    Component.onCompleted: {
+        statusRow.refreshCharging()
+        statusRow.refreshFullStatus()
+    }
+
     implicitWidth: row.implicitWidth
     implicitHeight: 32
 
-    function refreshStatus() {
+    function refreshCharging() {
+        if (!chargeProc.running) {
+            chargeProc.running = true
+        } else {
+            statusRow.chargePending = true
+        }
+    }
+
+    function refreshFullStatus() {
         if (!pollProc.running) pollProc.running = true
     }
 
-    function applyStatus(raw) {
+    function applyChargingStatus(raw) {
+        const st = raw.trim().toLowerCase()
+        if (st.length > 0) {
+            statusRow.batteryCharging = (st === "charging" || st === "full")
+        }
+        if (statusRow.chargePending) {
+            statusRow.chargePending = false
+            if (!chargeProc.running) chargeProc.running = true
+        }
+    }
+
+    function applyFullStatus(raw) {
         const lines = raw.trim().split("\n")
         for (const line of lines) {
             if (line.startsWith("WIFI=")) {
@@ -55,6 +84,37 @@ Item {
     }
 
     Process {
+        id: udevWatchProc
+        command: ["udevadm", "monitor", "--subsystem-match=power_supply"]
+        running: true
+        stdout: SplitParser {
+            onRead: function(line) {
+                if (line.trim().length > 0) {
+                    statusRow.refreshCharging()
+                    chargeFollowupTimer.restart()
+                }
+            }
+        }
+    }
+
+    Process {
+        id: chargeProc
+        command: [
+            "sh", "-c",
+            "for f in /sys/class/power_supply/ACAD/online /sys/class/power_supply/ucsi-source-psy-USBC000:*/online /sys/class/power_supply/*/online; do " +
+              "[ -r \"$f\" ] && [ \"$(cat \"$f\" 2>/dev/null)\" = \"1\" ] && { printf \"Charging\"; exit 0; }; " +
+            "done; " +
+            "st=$(cat /sys/class/power_supply/BAT1/status /sys/class/power_supply/BAT*/status 2>/dev/null | head -n 1); " +
+            "case \"$st\" in Charging|Full) printf \"Charging\"; exit 0 ;; esac; " +
+            "printf \"%s\" \"${st:-Discharging}\""
+        ]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: statusRow.applyChargingStatus(text)
+        }
+    }
+
+    Process {
         id: pollProc
         command: [
             "sh", "-c",
@@ -73,20 +133,31 @@ Item {
 "fi; " +
 "[ \"$sig\" -gt 100 ] && sig=100; [ \"$sig\" -lt 0 ] && sig=0; " +
 "echo \"WIFI=$w\"; echo \"WIFI_SIG=$sig\"; " +
-"bp=0; cap=\"\"; st=\"\"; for b in /sys/class/power_supply/BAT*; do [ -d \"$b\" ] || continue; bp=1; [ -f \"$b/capacity\" ] && cap=$(cat \"$b/capacity\"); [ -f \"$b/status\" ] && st=$(cat \"$b/status\"); break; done; " +
+"bp=0; cap=\"\"; st=\"\"; for b in /sys/class/power_supply/BAT1 /sys/class/power_supply/BAT*; do [ -d \"$b\" ] || continue; bp=1; [ -f \"$b/capacity\" ] && cap=$(cat \"$b/capacity\"); [ -f \"$b/status\" ] && st=$(cat \"$b/status\"); break; done; " +
 "echo \"BAT_PRESENT=$bp\"; echo \"BAT_CAP=${cap:-100}\"; echo \"BAT_STAT=${st:-Discharging}\""
 ]
 running: true
 stdout: StdioCollector {
-onStreamFinished: statusRow.applyStatus(text)
+onStreamFinished: statusRow.applyFullStatus(text)
 }
 }
 
 Timer {
-interval: 10000
+id: chargeFollowupTimer
+interval: 1500
+running: false
+repeat: false
+onTriggered: statusRow.refreshCharging()
+}
+
+Timer {
+interval: 15000
 running: true
 repeat: true
-onTriggered: statusRow.refreshStatus()
+onTriggered: {
+statusRow.refreshCharging()
+statusRow.refreshFullStatus()
+}
 }
 
 Row {
@@ -104,9 +175,13 @@ font.pixelSize: 22
 font.variableAxes: ({ "FILL": 1, "wght": 500, "GRAD": 0, "opsz": 24 })
 }
 
-// 2. Larger Material Symbols battery_android_full with percentage overlay
-Item {
+// 2. Battery icon (bright green when charging) + bolt.svg beside it when charging
+Row {
 visible: statusRow.hasBattery
+anchors.verticalCenter: parent.verticalCenter
+spacing: 2
+
+Item {
 width: 36
 height: 22
 anchors.verticalCenter: parent.verticalCenter
@@ -114,7 +189,7 @@ anchors.verticalCenter: parent.verticalCenter
 Text {
 anchors.centerIn: parent
 text: "\uf304"
-color: statusRow.accentColor
+color: statusRow.batteryCharging ? statusRow.chargingColor : statusRow.accentColor
 font.family: "Material Symbols Rounded"
 font.pixelSize: 27
 font.variableAxes: ({ "FILL": 1, "wght": 600, "GRAD": 0, "opsz": 24 })
@@ -132,6 +207,20 @@ font.variableAxes: ({ "wdth": 100, "wght": 700, "ROND": 99 })
 }
 }
 
+Image {
+id: boltImg
+visible: statusRow.batteryCharging
+width: 14
+height: 16
+anchors.verticalCenter: parent.verticalCenter
+cache: false
+source: "file://" + Quickshell.env("HOME") + "/.config/quickshell/assets/bolt-charging.svg?v=" + statusRow.svgRevision
+sourceSize: Qt.size(32, 32)
+fillMode: Image.PreserveAspectFit
+smooth: true
+}
+}
+
 // 3. bun.svg tinted with Theme.tertiary
 Item {
 width: 22
@@ -141,7 +230,8 @@ anchors.verticalCenter: parent.verticalCenter
 Image {
 id: bunImg
 anchors.fill: parent
-source: "file://" + Quickshell.env("HOME") + "/.config/quickshell/assets/bun-tertiary.svg"
+cache: false
+source: "file://" + Quickshell.env("HOME") + "/.config/quickshell/assets/bun-tertiary.svg?v=" + statusRow.svgRevision
 sourceSize: Qt.size(44, 44)
 fillMode: Image.PreserveAspectFit
 smooth: true

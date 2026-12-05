@@ -11,14 +11,26 @@ ShellRoot {
     PanelWindow {
         id: panel
         anchors { top: true; left: true; right: true }
-        margins.top: 4
+        margins.top: 0
         implicitHeight: 44
         color: "transparent"
         exclusionMode: ExclusionMode.Auto
         WlrLayershell.layer: WlrLayer.Overlay
         mask: Region { item: barRow }
 
+    // Top-to-bottom status bar gradient matching Waybar window#waybar
+Rectangle {
+    anchors.fill: parent
+    gradient: Gradient {
+        GradientStop { position: 0.00; color: Qt.rgba(0, 0, 0, 0.48) }
+        GradientStop { position: 0.55; color: Qt.rgba(0, 0, 0, 0.16) }
+        GradientStop { position: 1.00; color: Qt.rgba(0, 0, 0, 0.0) }
+    }
+}
+
         Item {
+
+            anchors.topMargin: 4
             id: barRow
             anchors.fill: parent
             anchors.leftMargin: 16
