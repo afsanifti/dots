@@ -8,8 +8,7 @@ local mainMod     = "SUPER"
 -- Autostart essential background services
 hl.on("hyprland.start", function()
     hl.exec_cmd("systemctl --user start hyprpolkitagent")
-    hl.exec_cmd("waybar")
-    hl.exec_cmd("mako")
+    hl.exec_cmd("pkill -x waybar; pgrep -x quickshell >/dev/null || quickshell")
     hl.exec_cmd("awww-daemon")
     hl.exec_cmd("python3 /home/knoight/.config/hypr/scripts/watch_wallpaper.py")
     hl.exec_cmd("vicinae server")
@@ -118,10 +117,6 @@ hl.bind(mainMod .. " + SHIFT + ALT + S", hl.dsp.exec_cmd('mkdir -p ~/Pictures &&
 
 
 
--- Workspace Icon Overlay Autostart
-hl.on("hyprland.start", function()
-    hl.exec_cmd("pkill -f ws_overlay.py; ~/.config/waybar/scripts/ws_overlay.py")
-end)
 
 -- Move focused window to workspace (Super + Alt + 0..9)
 for i = 1, 10 do
@@ -131,3 +126,7 @@ end
 
 -- WorkspaceOverview SUPER toggle
 hl.bind("Super_L", hl.dsp.exec_cmd("/home/knoight/.config/hypr/scripts/toggle_overview.sh"), { release = true })
+
+-- Screen Recorder (Super+Shift+R = Region, Super+Alt+R = Fullscreen with audio)
+hl.bind(mainMod .. " + SHIFT + R", hl.dsp.exec_cmd("/home/knoight/.config/hypr/scripts/record_screen.sh"))
+hl.bind(mainMod .. " + ALT + R",   hl.dsp.exec_cmd("/home/knoight/.config/hypr/scripts/record_screen.sh --fullscreen --audio"))

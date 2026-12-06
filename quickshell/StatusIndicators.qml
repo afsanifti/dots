@@ -1,4 +1,4 @@
-// Right-side status indicators: Wi-Fi, fast udev-driven green battery + bolt.svg, and bun.svg
+// Right-side status indicators: Wi-Fi, white battery + green bolt, and bun.svg
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -20,14 +20,7 @@ Item {
     onBunColorChanged: svgRevision += 1
     onBatteryChargingChanged: svgRevision += 1
 
-    readonly property string wifiGlyph: {
-        if (!statusRow.wifiConnected) return "\ue1da"
-        if (statusRow.wifiSignal >= 75) return "\ue1d8"
-        if (statusRow.wifiSignal >= 50) return "\uebe1"
-        if (statusRow.wifiSignal >= 25) return "\uebd6"
-        if (statusRow.wifiSignal > 0) return "\uebe4"
-        return "\uf0b0"
-    }
+    readonly property string wifiGlyph: statusRow.wifiConnected ? "android_wifi_3_bar" : "wifi_off"
 
     Component.onCompleted: {
         statusRow.refreshCharging()
@@ -128,121 +121,132 @@ Item {
               "for d in /sys/class/net/wl*; do [ -f \"$d/operstate\" ] && [ \"$(cat \"$d/operstate\")\" = \"up\" ] && w=1; done; " +
             "fi; " +
             "if [ \"$w\" -eq 1 ] && [ -r /proc/net/wireless ]; then " +
-              "q=$(awk 'NR==3 {gsub(/\./,\"\",$3); print int($3)}' /proc/net/wireless 2>/dev/null); " +
-"[ -n \"$q\" ] && [ \"$q\" -gt 0 ] && sig=$(( q * 100 / 70 )); " +
-"fi; " +
-"[ \"$sig\" -gt 100 ] && sig=100; [ \"$sig\" -lt 0 ] && sig=0; " +
-"echo \"WIFI=$w\"; echo \"WIFI_SIG=$sig\"; " +
-"bp=0; cap=\"\"; st=\"\"; for b in /sys/class/power_supply/BAT1 /sys/class/power_supply/BAT*; do [ -d \"$b\" ] || continue; bp=1; [ -f \"$b/capacity\" ] && cap=$(cat \"$b/capacity\"); [ -f \"$b/status\" ] && st=$(cat \"$b/status\"); break; done; " +
-"echo \"BAT_PRESENT=$bp\"; echo \"BAT_CAP=${cap:-100}\"; echo \"BAT_STAT=${st:-Discharging}\""
-]
-running: true
-stdout: StdioCollector {
-onStreamFinished: statusRow.applyFullStatus(text)
-}
-}
+              "q=$(awk \x27NR==3 {gsub(/\./,\"\",$3); print int($3)}\x27 /proc/net/wireless 2>/dev/null); " +
+              "[ -n \"$q\" ] && [ \"$q\" -gt 0 ] && sig=$(( q * 100 / 70 )); " +
+            "fi; " +
+            "[ \"$sig\" -gt 100 ] && sig=100; [ \"$sig\" -lt 0 ] && sig=0; " +
+            "echo \"WIFI=$w\"; echo \"WIFI_SIG=$sig\"; " +
+            "bp=0; cap=\"\"; st=\"\"; for b in /sys/class/power_supply/BAT1 /sys/class/power_supply/BAT*; do [ -d \"$b\" ] || continue; bp=1; [ -f \"$b/capacity\" ] && cap=$(cat \"$b/capacity\"); [ -f \"$b/status\" ] && st=$(cat \"$b/status\"); break; done; " +
+            "echo \"BAT_PRESENT=$bp\"; echo \"BAT_CAP=${cap:-100}\"; echo \"BAT_STAT=${st:-Discharging}\""
+        ]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: statusRow.applyFullStatus(text)
+        }
+    }
 
-Timer {
-id: chargeFollowupTimer
-interval: 1500
-running: false
-repeat: false
-onTriggered: statusRow.refreshCharging()
-}
+    Timer {
+        id: chargeFollowupTimer
+        interval: 1500
+        running: false
+        repeat: false
+        onTriggered: statusRow.refreshCharging()
+    }
 
-Timer {
-interval: 15000
-running: true
-repeat: true
-onTriggered: {
-statusRow.refreshCharging()
-statusRow.refreshFullStatus()
-}
-}
+    Timer {
+        interval: 15000
+        running: true
+        repeat: true
+        onTriggered: {
+            statusRow.refreshCharging()
+            statusRow.refreshFullStatus()
+        }
+    }
 
-Row {
-id: row
-anchors.verticalCenter: parent.verticalCenter
-spacing: 14
+    Row {
+        id: row
+        anchors.verticalCenter: parent.verticalCenter
+        spacing: 14
 
-// 1. Larger Material Symbols Wi-Fi glyph
-Text {
-anchors.verticalCenter: parent.verticalCenter
-text: statusRow.wifiGlyph
-color: statusRow.wifiConnected ? "#ffffff" : Qt.alpha("#ffffff", 0.4)
-font.family: "Material Symbols Rounded"
-font.pixelSize: 22
-font.variableAxes: ({ "FILL": 1, "wght": 500, "GRAD": 0, "opsz": 24 })
-}
+        // 1. Material Symbols Wi-Fi glyph
+        Text {
+            anchors.verticalCenter: parent.verticalCenter
+            text: statusRow.wifiGlyph
+            color: statusRow.wifiConnected ? "#ffffff" : Qt.alpha("#ffffff", 0.4)
+            font.family: "Material Symbols Rounded"
+            font.pixelSize: 22
+            font.variableAxes: ({ "FILL": 1, "wght": 500, "GRAD": 0, "opsz": 24 })
+        }
 
-// 2. Battery icon (bright green when charging) + bolt.svg beside it when charging
-Row {
-visible: statusRow.hasBattery
-anchors.verticalCenter: parent.verticalCenter
-spacing: 2
+        // 2. White battery icon + green bolt.svg when charging
+        Row {
+            visible: statusRow.hasBattery
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 2
 
-Item {
-width: 36
-height: 22
-anchors.verticalCenter: parent.verticalCenter
+            Item {
+                width: 36
+                height: 22
+                anchors.verticalCenter: parent.verticalCenter
 
-Text {
-anchors.centerIn: parent
-text: "\uf304"
-color: statusRow.batteryCharging ? statusRow.chargingColor : "#ffffff"
-font.family: "Material Symbols Rounded"
-font.pixelSize: 27
-font.variableAxes: ({ "FILL": 1, "wght": 600, "GRAD": 0, "opsz": 24 })
-}
+                Text {
+                    anchors.centerIn: parent
+                    text: "\uf304"
+                    color: "#ffffff"
+                    font.family: "Material Symbols Rounded"
+                    font.pixelSize: 27
+                    font.variableAxes: ({ "FILL": 1, "wght": 600, "GRAD": 0, "opsz": 24 })
+                }
 
-Text {
-anchors.centerIn: parent
-anchors.horizontalCenterOffset: -2
-text: String(statusRow.batteryPercent)
-color: Theme.surfaceHighest.a > 0 ? Theme.surfaceHighest : "#1b1420"
-font.family: "Google Sans Flex"
-font.pixelSize: 10
-font.weight: Font.Bold
-font.variableAxes: ({ "wdth": 100, "wght": 700, "ROND": 99 })
-}
-}
+                Text {
+                    anchors.centerIn: parent
+                    anchors.horizontalCenterOffset: -2
+                    text: String(statusRow.batteryPercent)
+                    color: Theme.surfaceHighest.a > 0 ? Theme.surfaceHighest : "#1b1420"
+                    font.family: "Google Sans Flex"
+                    font.pixelSize: 10
+                    font.weight: Font.Bold
+                    font.variableAxes: ({ "wdth": 100, "wght": 700, "ROND": 99 })
+                }
+            }
 
-Image {
-id: boltImg
-visible: statusRow.batteryCharging
-width: 14
-height: 16
-anchors.verticalCenter: parent.verticalCenter
-cache: false
-source: "file://" + Quickshell.env("HOME") + "/.config/quickshell/assets/bolt-charging.svg?v=" + statusRow.svgRevision
-sourceSize: Qt.size(32, 32)
-fillMode: Image.PreserveAspectFit
-smooth: true
-}
-}
+            Item {
+                visible: statusRow.batteryCharging
+                width: 14
+                height: 16
+                anchors.verticalCenter: parent.verticalCenter
 
-// 3. bun.svg tinted with Theme.tertiary
-Item {
-width: 22
-height: 22
-anchors.verticalCenter: parent.verticalCenter
+                Image {
+                    id: boltImg
+                    anchors.fill: parent
+                    cache: false
+                    source: "file://" + Quickshell.env("HOME") + "/.config/quickshell/assets/bolt-charging.svg?v=" + statusRow.svgRevision
+                    sourceSize: Qt.size(32, 32)
+                    fillMode: Image.PreserveAspectFit
+                    smooth: true
+                }
 
-Image {
-id: bunImg
-anchors.fill: parent
-cache: false
-source: "file://" + Quickshell.env("HOME") + "/.config/quickshell/assets/bun-tertiary.svg?v=" + statusRow.svgRevision
-sourceSize: Qt.size(44, 44)
-fillMode: Image.PreserveAspectFit
-smooth: true
-}
+                ColorOverlayCompat {
+                    anchors.fill: boltImg
+                    target: boltImg
+                    color: statusRow.chargingColor
+                    visible: boltImg.status === Image.Ready
+                }
+            }
+        }
 
-ColorOverlayCompat {
-anchors.fill: bunImg
-target: bunImg
-color: statusRow.bunColor
-visible: bunImg.status === Image.Ready
-}
-}
-}
+        // 3. bun.svg tinted with Theme.tertiary
+        Item {
+            width: 22
+            height: 22
+            anchors.verticalCenter: parent.verticalCenter
+
+            Image {
+                id: bunImg
+                anchors.fill: parent
+                cache: false
+                source: "file://" + Quickshell.env("HOME") + "/.config/quickshell/assets/bun-tertiary.svg?v=" + statusRow.svgRevision
+                    sourceSize: Qt.size(44, 44)
+                fillMode: Image.PreserveAspectFit
+                smooth: true
+            }
+
+            ColorOverlayCompat {
+                anchors.fill: bunImg
+                target: bunImg
+                color: statusRow.bunColor
+                visible: bunImg.status === Image.Ready
+            }
+        }
+    }
 }

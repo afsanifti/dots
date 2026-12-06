@@ -1,7 +1,21 @@
 schema_version = 1
 
 [browser]
+accessed_column_width = 156
 always_show_tab_bar = false
+color_scheme = "dark"
+corner_radius_scale = 1.2
+created_column_width = 156
+group_column_width = 128
+items_column_width = 96
 list_icon_size = 32
-show_hidden = true
+location_column_width = 260
+modified_column_width = 156
+name_column_width = 328
+owner_column_width = 128
+permissions_column_width = 112
+show_hidden = false
 show_preview = false
+show_sidebar = true
+size_column_width = 118
+type_column_width = 152
