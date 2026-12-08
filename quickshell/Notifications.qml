@@ -206,6 +206,7 @@ Scope {
                 text: "✕"
                 color: root.onSurface
                 font.pixelSize: 13
+                font.family: "Google Sans Flex"
             }
 
             MouseArea {

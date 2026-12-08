@@ -1,10 +1,3 @@
--- Daily-driver programs
-local terminal    = "kitty"
-local fileManager = "luciole"
-local menu        = "vicinae toggle"
-local browser     = "helium-browser"
-local mainMod     = "SUPER"
-
 -- Autostart essential background services
 hl.on("hyprland.start", function()
     hl.exec_cmd("systemctl --user start hyprpolkitagent")
@@ -33,8 +26,19 @@ hl.config({
         },
     },
     general = {
+        border_size = 2,
         gaps_in  = 5,
         gaps_out = { top = 6, right = 8, bottom = 8, left = 8 },
+        col = (function()
+            local ok, mc = pcall(require, "matugen_colors")
+            if ok and mc then
+                return {
+                    active_border   = { colors = { mc.active_primary, mc.active_tertiary }, angle = 45 },
+                    inactive_border = mc.inactive_outline,
+                }
+            end
+            return nil
+        end)(),
     },
     decoration = {
         rounding = 12,
@@ -44,48 +48,6 @@ hl.config({
         disable_hyprland_logo   = true,
     },
 })
-
--- Override stock Super+Q (was terminal) to close active window
-hl.unbind(mainMod .. " + Q")
-hl.bind(mainMod .. " + Q",      hl.dsp.window.close())
-
--- App & Window Keybinds
-hl.bind(mainMod .. " + Return", hl.dsp.exec_cmd(terminal))
-hl.bind(mainMod .. " + E",      hl.dsp.exec_cmd(fileManager))
-hl.bind(mainMod .. " + W",      hl.dsp.exec_cmd(browser))
-hl.bind(mainMod .. " + Space",  hl.dsp.exec_cmd(menu))
-hl.bind(mainMod .. " + F",      hl.dsp.window.fullscreen({ mode = "fullscreen" }))
-
--- Wallpaper Switcher (~/Pictures/Wallpapers)
-hl.bind(mainMod .. " + SHIFT + W", hl.dsp.exec_cmd("/home/knoight/.config/hypr/scripts/pick_wallpaper.sh"))
-hl.bind(mainMod .. " + ALT + W",   hl.dsp.exec_cmd("/home/knoight/.config/hypr/scripts/pick_wallpaper.sh --random"))
-
--- Clipboard History (Super + Shift + V)
-hl.bind(mainMod .. " + SHIFT + V", hl.dsp.exec_cmd("cliphist list | fuzzel --dmenu | cliphist decode | wl-copy"))
-
-
--- Window Focus + Cursor Warp (Super + Arrows)
-hl.unbind(mainMod .. " + left")
-hl.unbind(mainMod .. " + right")
-hl.unbind(mainMod .. " + up")
-hl.unbind(mainMod .. " + down")
-
-hl.bind(mainMod .. " + left",  hl.dsp.exec_cmd("python3 /home/knoight/.config/hypr/scripts/focus_warp.py left"))
-hl.bind(mainMod .. " + right", hl.dsp.exec_cmd("python3 /home/knoight/.config/hypr/scripts/focus_warp.py right"))
-hl.bind(mainMod .. " + up",    hl.dsp.exec_cmd("python3 /home/knoight/.config/hypr/scripts/focus_warp.py up"))
-hl.bind(mainMod .. " + down",  hl.dsp.exec_cmd("python3 /home/knoight/.config/hypr/scripts/focus_warp.py down"))
-
--- Resize Windows (Super + Alt + Arrows)
-hl.bind(mainMod .. " + ALT + right", hl.dsp.window.resize({ x = 40,  y = 0,   relative = true }), { repeat_bind = true })
-hl.bind(mainMod .. " + ALT + left",  hl.dsp.window.resize({ x = -40, y = 0,   relative = true }), { repeat_bind = true })
-hl.bind(mainMod .. " + ALT + up",    hl.dsp.window.resize({ x = 0,   y = -40, relative = true }), { repeat_bind = true })
-hl.bind(mainMod .. " + ALT + down",  hl.dsp.window.resize({ x = 0,   y = 40,  relative = true }), { repeat_bind = true })
-
--- Workspace Switching (Super + Ctrl + Left/Right)
-hl.bind(mainMod .. " + CTRL + right",         hl.dsp.focus({ workspace = "r+1" }))
-hl.bind(mainMod .. " + CTRL + left",          hl.dsp.focus({ workspace = "r-1" }))
-hl.bind(mainMod .. " + CTRL + SHIFT + right", hl.dsp.window.move({ workspace = "r+1" }))
-hl.bind(mainMod .. " + CTRL + SHIFT + left",  hl.dsp.window.move({ workspace = "r-1" }))
 
 -- 100% Native Monitor Scale & Cursor Behavior
 hl.monitor({
@@ -106,27 +68,26 @@ hl.config({
     },
 })
 
+-- Luciole frosted transparency and blur matched to Kitty (0.88 opacity)
+hl.config({
+    decoration = {
+        blur = {
+            enabled = true,
+            size    = 8,
+            passes  = 4,
+            xray    = false,
+        },
+    },
+})
+hl.window_rule({
+    opacity = "0.91 override 0.87 override",
+    match = { class = "^(luciole|dev.noctalia.luciole)$" },
+})
 
-
-
--- Screenshots (Super+Shift+S = Region to clipboard, Super+Shift+Alt+S = Full screen)
-hl.unbind(mainMod .. " + SHIFT + S")
-hl.bind(mainMod .. " + SHIFT + S",       hl.dsp.exec_cmd('grim -g "$(slurp)" - | wl-copy && notify-send "Screenshot copied"'))
-hl.bind(mainMod .. " + SHIFT + ALT + S", hl.dsp.exec_cmd('mkdir -p ~/Pictures && grim ~/Pictures/shot-$(date +%Y%m%d-%H%M%S).png && notify-send "Screenshot saved"'))
-
-
-
-
-
--- Move focused window to workspace (Super + Alt + 0..9)
-for i = 1, 10 do
-    local key = i % 10
-    hl.bind(mainMod .. " + ALT + " .. key, hl.dsp.window.move({ workspace = i }))
-end
-
--- WorkspaceOverview SUPER toggle
-hl.bind("Super_L", hl.dsp.exec_cmd("/home/knoight/.config/hypr/scripts/toggle_overview.sh"), { release = true })
-
--- Screen Recorder (Super+Shift+R = Region, Super+Alt+R = Fullscreen with audio)
-hl.bind(mainMod .. " + SHIFT + R", hl.dsp.exec_cmd("/home/knoight/.config/hypr/scripts/record_screen.sh"))
-hl.bind(mainMod .. " + ALT + R",   hl.dsp.exec_cmd("/home/knoight/.config/hypr/scripts/record_screen.sh --fullscreen --audio"))
+-- Control Panel frosted glass blur
+hl.layer_rule({
+    name = "qs-control-panel-blur",
+    match = { namespace = "^qs-control-panel$" },
+    blur = true,
+    ignore_alpha = 0.08,
+})

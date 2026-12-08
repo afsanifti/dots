@@ -1,0 +1,51 @@
+# Matugen template -> ~/.config/starship.toml
+# Two-line prompt: folder and git chips, a line, the clock, then the arrow.
+"$schema" = 'https://starship.rs/config-schema.json'
+palette = "matugen"
+add_newline = true
+format = "$directory$git_branch$git_status$fill$time$line_break$character"
+
+[palettes.matugen]
+surface = "{{colors.surface.default.hex}}"
+on_surface = "{{colors.on_surface.default.hex}}"
+on_surface_variant = "{{colors.on_surface_variant.default.hex}}"
+surface_container_high = "{{colors.surface_container_high.default.hex}}"
+secondary_container = "{{colors.secondary_container.default.hex}}"
+on_secondary_container = "{{colors.on_secondary_container.default.hex}}"
+outline_variant = "{{colors.outline_variant.default.hex}}"
+tertiary = "{{colors.tertiary.default.hex}}"
+error = "{{colors.error.default.hex}}"
+
+[directory]
+truncation_length = 3
+format = "[](fg:surface_container_high)[ \U000F024B $path$read_only ](fg:on_surface bg:surface_container_high)[](fg:surface_container_high) "
+
+[git_branch]
+symbol = ""
+format = "[](fg:secondary_container)[ $symbol $branch ](fg:on_secondary_container bg:secondary_container)"
+
+[git_status]
+style = "fg:on_secondary_container bg:secondary_container"
+format = "([$all_status$ahead_behind ]($style))[](fg:secondary_container)"
+ahead = "↑$count"
+behind = "↓$count"
+diverged = "↑$ahead_count↓$behind_count"
+modified = "!$count"
+staged = "+$count"
+untracked = "?$count"
+conflicted = "=$count"
+deleted = "✘$count"
+stashed = ""
+
+[fill]
+symbol = " "
+style = "fg:outline_variant"
+
+[time]
+disabled = false
+time_format = "%H:%M:%S"
+format = "[ \U000F0954 $time ](fg:on_surface_variant)"
+
+[character]
+success_symbol = "[❯](bold fg:tertiary)"
+error_symbol = "[❯](bold fg:error)"

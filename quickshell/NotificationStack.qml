@@ -194,6 +194,7 @@ Item {
                                 text: cardItem.notifData.message
                                 color: Qt.alpha(root.onSurface, 0.95)
                                 font.pixelSize: 16
+                                font.family: "Google Sans Flex"
                                 elide: Text.ElideRight
                             }
 
@@ -213,6 +214,7 @@ Item {
                                     text: groupDelegate.count
                                     color: Qt.alpha(root.onSurface, 0.88)
                                     font.pixelSize: 12
+                                    font.family: "Google Sans Flex"
                                 }
                             }
 
@@ -235,6 +237,7 @@ Item {
                                     text: "×"
                                     color: Qt.alpha(root.onSurface, 0.85)
                                     font.pixelSize: 16
+                                    font.family: "Google Sans Flex"
                                 }
 
                                 MouseArea {

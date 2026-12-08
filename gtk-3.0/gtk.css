@@ -1,3 +1,5 @@
+@import "colors.css";
+
 /* macOS-style alternating list rows for Lutris and GTK3 apps */
 treeview.view:nth-child(odd),
 list row:nth-child(odd):not(:hover):not(:selected) {

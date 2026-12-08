@@ -1,4 +1,4 @@
-// Right-side status indicators: Wi-Fi, white battery + green bolt, and bun.svg
+// Right-side status indicators: Mic mute, Wi-Fi, white battery + green bolt, and bun.svg
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -6,12 +6,14 @@ import Quickshell.Io
 Item {
     id: statusRow
 
+    signal bunClicked()
     property bool wifiConnected: true
     property int wifiSignal: 100
     property int batteryPercent: 100
     property bool batteryCharging: false
     property bool hasBattery: true
     property bool chargePending: false
+    property bool micMuted: false
 
     readonly property color accentColor: Theme.surfaceTint.a > 0 ? Theme.surfaceTint : "#d4b5ea"
     readonly property color chargingColor: "#39ff88"
@@ -21,14 +23,23 @@ Item {
     onBatteryChargingChanged: svgRevision += 1
 
     readonly property string wifiGlyph: statusRow.wifiConnected ? "android_wifi_3_bar" : "wifi_off"
+    readonly property real wifiOpacity: {
+        if (!statusRow.wifiConnected) return 0.4
+        return 0.45 + 0.55 * (Math.max(0, Math.min(100, statusRow.wifiSignal)) / 100.0)
+    }
 
     Component.onCompleted: {
         statusRow.refreshCharging()
         statusRow.refreshFullStatus()
+        statusRow.refreshMicMute()
     }
 
     implicitWidth: row.implicitWidth
     implicitHeight: 32
+
+    function refreshMicMute() {
+        if (!micProc.running) micProc.running = true
+    }
 
     function refreshCharging() {
         if (!chargeProc.running) {
@@ -40,6 +51,17 @@ Item {
 
     function refreshFullStatus() {
         if (!pollProc.running) pollProc.running = true
+    }
+
+    function applyMicMute(raw) {
+        const out = raw.trim().toLowerCase()
+        if (out.includes("muted") && !out.includes("unmuted")) {
+            statusRow.micMuted = true
+        } else if (out.includes("yes") || out === "true" || out === "1") {
+            statusRow.micMuted = true
+        } else if (out.length > 0) {
+            statusRow.micMuted = false
+        }
     }
 
     function applyChargingStatus(raw) {
@@ -73,6 +95,15 @@ Item {
                 const st = line.slice(9).trim().toLowerCase()
                 statusRow.batteryCharging = (st === "charging" || st === "full")
             }
+        }
+    }
+
+    Process {
+        id: micProc
+        command: ["pactl", "get-source-mute", "@DEFAULT_SOURCE@"]
+        running: true
+        stdout: StdioCollector {
+            onStreamFinished: statusRow.applyMicMute(text)
         }
     }
 
@@ -136,6 +167,14 @@ Item {
     }
 
     Timer {
+        id: micPollTimer
+        interval: 1000
+        running: true
+        repeat: true
+        onTriggered: statusRow.refreshMicMute()
+    }
+
+    Timer {
         id: chargeFollowupTimer
         interval: 1500
         running: false
@@ -158,11 +197,34 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         spacing: 14
 
-        // 1. Material Symbols Wi-Fi glyph
+        // 0. Microphone muted symbol
+        Text {
+            visible: statusRow.micMuted
+            anchors.verticalCenter: parent.verticalCenter
+            text: "mic_off"
+            color: "#ffffff"
+            font.family: "Material Symbols Rounded"
+            font.preferShaping: true
+            font.pixelSize: 16
+            font.variableAxes: ({ "FILL": 1, "wght": 500, "GRAD": 0, "opsz": 24 })
+        }
+
+        Text {
+            visible: statusRow.micMuted
+            anchors.verticalCenter: parent.verticalCenter
+            text: "•"
+            color: "#ffffff"
+            opacity: 0.7
+            font.family: "Google Sans Flex"
+            font.pixelSize: 12
+        }
+
+        // 1. Material Symbols Wi-Fi glyph with signal-driven opacity
         Text {
             anchors.verticalCenter: parent.verticalCenter
             text: statusRow.wifiGlyph
-            color: statusRow.wifiConnected ? "#ffffff" : Qt.alpha("#ffffff", 0.4)
+            color: "#ffffff"
+            opacity: statusRow.wifiOpacity
             font.family: "Material Symbols Rounded"
             font.pixelSize: 22
             font.variableAxes: ({ "FILL": 1, "wght": 500, "GRAD": 0, "opsz": 24 })
@@ -184,7 +246,7 @@ Item {
                     text: "\uf304"
                     color: "#ffffff"
                     font.family: "Material Symbols Rounded"
-                    font.pixelSize: 27
+                    font.pixelSize: 31
                     font.variableAxes: ({ "FILL": 1, "wght": 600, "GRAD": 0, "opsz": 24 })
                 }
 
@@ -246,6 +308,13 @@ Item {
                 target: bunImg
                 color: statusRow.bunColor
                 visible: bunImg.status === Image.Ready
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                anchors.margins: -4
+                cursorShape: Qt.PointingHandCursor
+                onClicked: statusRow.bunClicked()
             }
         }
     }

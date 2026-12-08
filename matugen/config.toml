@@ -1,4 +1,5 @@
 [config]
+type = "scheme-vibrant"
 reload_apps = true
 
 [templates.waybar]
@@ -12,3 +13,35 @@ output_path = "~/.config/quickshell/assets/arrow-tertiary.svg"
 [templates.qs_bun]
 input_path = "~/.config/quickshell/assets/bun-tertiary.tpl.svg"
 output_path = "~/.config/quickshell/assets/bun-tertiary.svg"
+
+[templates.luciole]
+input_path = "~/.config/matugen/templates/luciole-colors.toml"
+output_path = "~/.config/luciole/colors.toml"
+[templates.hyprland]
+input_path = "/home/knoight/.config/matugen/templates/hyprland-colors.lua"
+output_path = "/home/knoight/.config/hypr/matugen_colors.lua"
+post_hook = "hyprctl reload"
+[templates.kitty]
+input_path = "~/.config/matugen/templates/kitty-colors.toml"
+output_path = "~/.config/kitty/colors.conf"
+
+[templates.qt6ct]
+input_path = "~/.config/matugen/templates/qt6ct-colors.conf"
+output_path = "~/.config/qt6ct/colors/matugen.conf"
+
+[templates.gtk3]
+input_path = "~/.config/matugen/templates/gtk-colors.css"
+output_path = "~/.config/gtk-3.0/colors.css"
+
+[templates.gtk4]
+input_path = "~/.config/matugen/templates/gtk-colors.css"
+output_path = "~/.config/gtk-4.0/colors.css"
+
+[templates.helium]
+input_path = "~/.config/matugen/templates/helium-theme-manifest.json"
+output_path = "~/.config/helium-matugen-theme/manifest.json"
+post_hook = "python3 -c 'import json, os; p = os.path.expanduser(\"~/.config/helium-matugen-theme/manifest.json\"); d = json.load(open(p)); c = d[\"theme\"][\"colors\"]; d[\"theme\"][\"colors\"] = {k: [int(v.lstrip(\"#\")[0:2], 16), int(v.lstrip(\"#\")[2:4], 16), int(v.lstrip(\"#\")[4:6], 16)] if isinstance(v, str) and v.startswith(\"#\") else v for k, v in c.items()}; json.dump(d, open(p, \"w\"), indent=2)'"
+
+[templates.starship]
+input_path = "~/.config/matugen/templates/starship.toml"
+output_path = "~/.config/starship.toml"

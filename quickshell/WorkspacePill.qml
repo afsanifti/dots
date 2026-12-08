@@ -14,11 +14,12 @@ Item {
     readonly property string helperPath: Quickshell.env("HOME") + "/.config/quickshell/ws_ipc.py"
 
     // ---------- colors ----------
-    // All taken from matugen\x27s output (colors.css), with darker fallbacks when missing.
+    // Taken from matugen colors.css with #4F378B / #D0BCFF fallbacks.
     property var palette: ({})
     function pick(name) { return palette[name] || "transparent" }
 
-    readonly property color surfaceTint: pick("surface_tint")
+    readonly property color primaryContainer: palette["primary_container"] || "#4F378B"
+    readonly property color surfaceTint: palette["surface_tint"] || "#D0BCFF"
     readonly property color onSurface: pick("on_surface")
     readonly property color onSecondary: pick("on_secondary")
     readonly property color surfaceContainerLow: palette["surface_container_low"]
@@ -27,7 +28,7 @@ Item {
         || (onSecondary.a > 0 ? Qt.darker(onSecondary, 1.55) : "#19131b")
     readonly property color surfaceContainerLowest: palette["surface_container_lowest"]
         || (onSecondary.a > 0 ? Qt.darker(onSecondary, 2.1) : "#110d11")
-    readonly property color darkBase: Qt.darker(surfaceContainerLowest, 1.15)
+    readonly property color darkBase: "#120E1C"
 
     function mix(a, b, f) {
         return Qt.rgba(a.r + (b.r - a.r) * f, a.g + (b.g - a.g) * f,
@@ -107,10 +108,11 @@ Item {
         width: 8 * 30 + 16
         height: 42
         radius: height / 2
-        // 1px gradient border
+        // Subtle rim: unlit dark top edge, soft tint along the bottom edge
         gradient: Gradient {
-            GradientStop { position: 0; color: Qt.alpha(root.surfaceContainer, 0.65) }
-            GradientStop { position: 1; color: Qt.alpha(root.surfaceTint, 0.70) }
+            GradientStop { position: 0.00; color: root.darkBase }
+            GradientStop { position: 0.55; color: root.mix(root.darkBase, root.primaryContainer, 0.35) }
+            GradientStop { position: 1.00; color: root.mix(root.primaryContainer, root.surfaceTint, 0.38) }
         }
 
         Rectangle {
@@ -118,17 +120,14 @@ Item {
             anchors.fill: parent
             anchors.margins: 1
             radius: height / 2
-            gradient: Gradient {
-                GradientStop { position: 0.00; color: root.darkBase }
-                GradientStop { position: 0.38; color: root.surfaceContainerLowest }
-                GradientStop { position: 0.76; color: root.mix(root.surfaceContainerLowest, root.surfaceTint, 0.22) }
-                GradientStop { position: 1.00; color: root.mix(root.surfaceContainerLowest, root.surfaceTint, 0.34) }
-            }
+            color: root.darkBase
 
             Canvas {
                 id: insetCanvas
                 anchors.fill: parent
+                property color primary: root.primaryContainer
                 property color tint: root.surfaceTint
+                onPrimaryChanged: requestPaint()
                 onTintChanged: requestPaint()
                 onWidthChanged: requestPaint()
                 onHeightChanged: requestPaint()
@@ -137,23 +136,42 @@ Item {
                     const w = width, h = height, r = h / 2
                     ctx.reset()
                     if (w <= 0 || h <= 0) return
-                    // signed distance to the pill outline (negative = inside)
+
                     function dist(x, y) {
                         const dx = x - Math.max(r, Math.min(w - r, x))
                         return Math.sqrt(dx * dx + (y - r) * (y - r)) - r
                     }
-                    // per pixel, so the glow follows the rounded ends
+
                     for (let y = 0; y < h; y++) {
+                        const vy = (y + 0.5) / h
+                        const vMask1 = Math.pow(Math.max(0, Math.min(1, (vy - 0.12) / 0.88)), 1.45)
+                        const vMask2 = Math.pow(Math.max(0, Math.min(1, (vy - 0.30) / 0.70)), 1.60)
+                        if (vMask1 <= 0.001 && vMask2 <= 0.001) continue
+
                         for (let x = 0; x < w; x++) {
-                            const edge = Math.max(0, Math.min(1, 0.5 - dist(x + 0.5, y + 0.5)))
-                            // inset shadow: pill shifted up 3px (6 offset - 3 spread), blur sigma 4.5
-                            const t = dist(x + 0.5, y + 3.5) / 4.5
-                            const soft = 1 / (1 + Math.exp(-1.7 * t))
-                            const lower = Math.max(0, Math.min(1, (y + 0.5 - 3) / (r - 3)))  // wider vertical reach
-                            const a = 0.48 * soft * edge * lower
-                            if (a < 0.004) continue
-                            ctx.fillStyle = Qt.rgba(tint.r, tint.g, tint.b, a)
-                            ctx.fillRect(x, y, 1, 1)
+                            const sd = dist(x + 0.5, y + 0.5)
+                            const edge = Math.max(0, Math.min(1, 0.5 - sd))
+                            if (edge <= 0) continue
+
+                            const d = Math.max(0, -sd)
+
+                            // 1. Broad #4F378B (primaryContainer) inner diffusion
+                            const inward1 = Math.exp(-(d * d) / (2 * 6.5 * 6.5))
+                            const a1 = 0.76 * inward1 * vMask1 * edge
+                            if (a1 > 0.004) {
+                                ctx.fillStyle = Qt.rgba(primary.r, primary.g, primary.b, a1)
+                                ctx.fillRect(x, y, 1, 1)
+                            }
+
+                            // 2. Tighter #D0BCFF (surfaceTint) bottom & lower-cap specular rim
+                            const inward2 = Math.exp(-(d * d) / (2 * 3.0 * 3.0))
+                            const capFactor = Math.max(0, (r - Math.min(x + 0.5, w - (x + 0.5))) / r)
+                            const cornerBoost = 0.65 + 0.55 * capFactor
+                            const a2 = Math.min(1, 0.36 * inward2 * vMask2 * cornerBoost) * edge
+                            if (a2 > 0.004) {
+                                ctx.fillStyle = Qt.rgba(tint.r, tint.g, tint.b, a2)
+                                ctx.fillRect(x, y, 1, 1)
+                            }
                         }
                     }
                 }

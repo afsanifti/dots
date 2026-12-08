@@ -6,6 +6,14 @@ import Quickshell.Wayland
 ShellRoot {
     id: root
 
+    property bool controlPanelOpen: false
+
+    ControlPanel {
+        id: controlPanel
+        open: root.controlPanelOpen
+        onRequestClose: root.controlPanelOpen = false
+    }
+
     property bool overviewOpen: false
 
     SystemClock { id: clock; precision: SystemClock.Minutes }
@@ -64,29 +72,31 @@ ShellRoot {
                 anchors.verticalCenter: parent.verticalCenter
             }
 
-            Row {
-                id: centerCluster
-                anchors.centerIn: parent
-                spacing: 24
+            BarText {
+                id: dayLabel
+                anchors.right: wsPill.left
+                anchors.rightMargin: 24
+                anchors.verticalCenter: parent.verticalCenter
+                text: Qt.formatDateTime(clock.date, "dddd")
+            }
 
-                BarText {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: Qt.formatDateTime(clock.date, "dddd")
-                }
+            WorkspacePill {
+                id: wsPill
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.verticalCenter: parent.verticalCenter
+            }
 
-                WorkspacePill {
-                    id: wsPill
-                    anchors.verticalCenter: parent.verticalCenter
-                }
-
-                BarText {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: Qt.formatDateTime(clock.date, "h:mm AP").replace(/\s*[AP]M$/i, "")
-                          + "  ●  " + Qt.formatDateTime(clock.date, "d MMM")
-                }
+            BarText {
+                id: clockLabel
+                anchors.left: wsPill.right
+                anchors.leftMargin: 24
+                anchors.verticalCenter: parent.verticalCenter
+                text: Qt.formatDateTime(clock.date, "h:mm AP").replace(/\s*[AP]M$/i, "")
+                      + "  ●  " + Qt.formatDateTime(clock.date, "d MMM")
             }
 
             StatusIndicators {
+                onBunClicked: root.controlPanelOpen = !root.controlPanelOpen
                 id: rightStatus
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
