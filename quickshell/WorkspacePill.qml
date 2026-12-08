@@ -28,7 +28,7 @@ Item {
         || (onSecondary.a > 0 ? Qt.darker(onSecondary, 1.55) : "#19131b")
     readonly property color surfaceContainerLowest: palette["surface_container_lowest"]
         || (onSecondary.a > 0 ? Qt.darker(onSecondary, 2.1) : "#110d11")
-    readonly property color darkBase: "#120E1C"
+    readonly property color darkBase: Qt.darker(surfaceContainerLowest, 1.15)
 
     function mix(a, b, f) {
         return Qt.rgba(a.r + (b.r - a.r) * f, a.g + (b.g - a.g) * f,
