@@ -156,6 +156,7 @@ pgrep -x hypridle >/dev/null && echo CAF=0 || echo CAF=1
         id: ic
         property real size: 20
         property bool filled: true
+        property int wght: 500
         property alias text: glyph.text
         property alias color: glyph.color
         width: size
@@ -170,7 +171,7 @@ pgrep -x hypridle >/dev/null && echo CAF=0 || echo CAF=1
             font.pixelSize: ic.size * cpWin.uiScale
             font.preferShaping: true
             font.hintingPreference: Font.PreferNoHinting
-            font.variableAxes: ({ "FILL": ic.filled ? 1 : 0, "wght": 500, "GRAD": 0,
+            font.variableAxes: ({ "FILL": ic.filled ? 1 : 0, "wght": ic.wght, "GRAD": 0,
                                   "opsz": Math.max(20, Math.min(48, ic.size)) })
         }
     }
@@ -315,6 +316,8 @@ pgrep -x hypridle >/dev/null && echo CAF=0 || echo CAF=1
         scale: cpWin.uiScale * (0.92 + 0.08 * cpWin.appear)
         opacity: Math.max(0, Math.min(1, cpWin.appear * 1.6))
 
+        readonly property real menuOffset: powerMenu.menuProgress > 0.001 ? (powerMenu.height + 5 * powerMenu.menuProgress) : 0
+
         // frosted surface: primary container 30% + black 20%
         Rectangle {
             anchors.fill: parent
@@ -362,11 +365,12 @@ pgrep -x hypridle >/dev/null && echo CAF=0 || echo CAF=1
             anchors.right: parent.right
             anchors.rightMargin: 9
             y: 30 - height / 2
-            spacing: 0
+            spacing: 4
 
             Icon {
-                size: 20
+                size: 17
                 filled: false
+                wght: 700
                 text: "power_settings_new"
                 color: cpWin.cPrimary
             }
@@ -387,9 +391,102 @@ pgrep -x hypridle >/dev/null && echo CAF=0 || echo CAF=1
             onClicked: cpWin.powerMenuOpen = !cpWin.powerMenuOpen
         }
 
+        // ----- power menu (Material 3 Expressive segmented list) -----
+        Item {
+            id: powerMenu
+            property real menuProgress: cpWin.powerMenuOpen ? 1 : 0
+            Behavior on menuProgress {
+                NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
+            }
+
+            x: 12
+            y: 52
+            width: 268
+            height: menuCol.implicitHeight * menuProgress
+            visible: menuProgress > 0.001
+            opacity: Math.min(1, menuProgress * 1.4)
+            clip: true
+
+            Column {
+                id: menuCol
+                width: parent.width
+                spacing: 2
+
+                Repeater {
+                    model: [
+                        { label: "Shutdown", icon: "power_settings_new", cmd: ["systemctl", "poweroff"] },
+                        { label: "Restart", icon: "restart_alt", cmd: ["systemctl", "reboot"] },
+                        { label: "Lock", icon: "lock", cmd: ["loginctl", "lock-session"] }
+                    ]
+                    delegate: Rectangle {
+                        id: segItem
+                        required property int index
+                        required property var modelData
+
+                        readonly property bool isFirst: index === 0
+                        readonly property bool isLast: index === 2
+                        property real outerR: itemMouse.pressed ? 12 : 20
+                        readonly property real innerR: 4
+
+                        Behavior on outerR {
+                            NumberAnimation { duration: 180; easing.type: Easing.OutBack; easing.overshoot: 1.5 }
+                        }
+
+                        width: parent.width
+                        height: 48
+                        color: cpWin.cTrack
+                        topLeftRadius: isFirst ? outerR : innerR
+                        topRightRadius: isFirst ? outerR : innerR
+                        bottomLeftRadius: isLast ? outerR : innerR
+                        bottomRightRadius: isLast ? outerR : innerR
+
+                        Rectangle {
+                            anchors.fill: parent
+                            color: cpWin.cPrimary
+                            opacity: itemMouse.pressed ? 0.16 : (itemMouse.containsMouse ? 0.08 : 0)
+                            topLeftRadius: segItem.topLeftRadius
+                            topRightRadius: segItem.topRightRadius
+                            bottomLeftRadius: segItem.bottomLeftRadius
+                            bottomRightRadius: segItem.bottomRightRadius
+                            Behavior on opacity { NumberAnimation { duration: 120 } }
+                        }
+
+                        Icon {
+                            x: 16
+                            anchors.verticalCenter: parent.verticalCenter
+                            size: 20
+                            filled: false
+                            text: segItem.modelData.icon
+                            color: cpWin.cPrimary
+                        }
+
+                        Txt {
+                            x: 48
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: segItem.modelData.label
+                            size: 12
+                            wght: 600
+                            color: cpWin.cPrimary
+                        }
+
+                        MouseArea {
+                            id: itemMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                cpWin.requestClose()
+                                Quickshell.execDetached(segItem.modelData.cmd)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         // ----- sliders -----
         SliderRow {
-            x: 12; y: 56
+            x: 12; y: 56 + card.menuOffset
             width: 268
             value: cpWin.brightness
             iconName: cpWin.brightness > 0.5 ? "brightness_high" : "brightness_medium"
@@ -403,7 +500,7 @@ pgrep -x hypridle >/dev/null && echo CAF=0 || echo CAF=1
         }
 
         SliderRow {
-            x: 12; y: 99
+            x: 12; y: 99 + card.menuOffset
             width: 268
             value: cpWin.volumeMuted ? 0 : cpWin.volume
             iconName: cpWin.volumeMuted || cpWin.volume === 0 ? "volume_off" : "volume_up"
@@ -422,7 +519,7 @@ pgrep -x hypridle >/dev/null && echo CAF=0 || echo CAF=1
         TileGrid {
             id: tileGrid
             x: 10
-            y: 143
+            y: 143 + card.menuOffset
             width: 272
             cPrimary: cpWin.cPrimary
             cOnPrimary: cpWin.cOnPrimary
@@ -504,66 +601,6 @@ pgrep -x hypridle >/dev/null && echo CAF=0 || echo CAF=1
                 active: !cpWin.volumeMuted
                 cmd: ["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"]
                 onTriggered: cpWin.volumeMuted = !cpWin.volumeMuted
-            }
-        }
-
-        // ----- power menu -----
-        Rectangle {
-            visible: cpWin.powerMenuOpen
-            z: 10
-            anchors.right: parent.right
-            anchors.rightMargin: 12
-            y: 46
-            width: 160
-            height: 3 * 40 + 12
-            radius: 20
-            color: cpWin.cSurface
-            border.width: 1
-            border.color: Qt.alpha(cpWin.cPrimary, 0.3)
-
-            Column {
-                anchors.fill: parent
-                anchors.margins: 6
-
-                Repeater {
-                    model: [
-                        { label: "Lock", icon: "lock", cmd: ["loginctl", "lock-session"] },
-                        { label: "Reboot", icon: "restart_alt", cmd: ["systemctl", "reboot"] },
-                        { label: "Power off", icon: "power_settings_new", cmd: ["systemctl", "poweroff"] }
-                    ]
-                    delegate: Rectangle {
-                        id: item
-                        required property var modelData
-                        width: parent.width
-                        height: 40
-                        radius: itemMouse.pressed ? 8 : 14
-                        Behavior on radius { NumberAnimation { duration: 160; easing.type: Easing.OutBack } }
-                        color: Qt.alpha(cpWin.cPrimary, itemMouse.pressed ? 0.2 : (itemMouse.containsMouse ? 0.12 : 0))
-
-                        Row {
-                            anchors.verticalCenter: parent.verticalCenter
-                            x: 12
-                            spacing: 10
-                            Icon { size: 20; text: item.modelData.icon; color: cpWin.cPrimary }
-                            Txt {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: item.modelData.label
-                                wght: 600
-                            }
-                        }
-
-                        MouseArea {
-                            id: itemMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                cpWin.requestClose()
-                                Quickshell.execDetached(item.modelData.cmd)
-                            }
-                        }
-                    }
-                }
             }
         }
     }

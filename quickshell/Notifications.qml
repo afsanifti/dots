@@ -1,5 +1,5 @@
 pragma ComponentBehavior: Bound
-// Compact top-right notification popup with darker surface_container_lowest base
+// Compact top-right notification popup using WorkspacePill gradient configuration
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -12,14 +12,17 @@ Scope {
     property var palette: ({})
     function pick(name) { return palette[name] || "transparent" }
 
-    readonly property color surfaceTint: pick("surface_tint")
+    readonly property color primaryContainer: palette["primary_container"] || "#4F378B"
+    readonly property color surfaceTint: palette["surface_tint"] || "#D0BCFF"
     readonly property color onSurface: pick("on_surface")
     readonly property color onSecondary: pick("on_secondary")
+    readonly property color surfaceContainerLow: palette["surface_container_low"]
+        || (onSecondary.a > 0 ? Qt.darker(onSecondary, 1.75) : "#1f1a1f")
     readonly property color surfaceContainer: palette["surface_container"]
-        || (onSecondary.a > 0 ? Qt.darker(onSecondary, 1.75) : "#19131b")
-    readonly property color surfaceLowest: palette["surface_container_lowest"]
+        || (onSecondary.a > 0 ? Qt.darker(onSecondary, 1.55) : "#19131b")
+    readonly property color surfaceContainerLowest: palette["surface_container_lowest"]
         || (onSecondary.a > 0 ? Qt.darker(onSecondary, 2.1) : "#110d11")
-    readonly property color darkBase: Qt.darker(surfaceLowest, 1.15)
+    readonly property color darkBase: Qt.darker(surfaceContainerLowest, 1.15)
 
     function mix(a, b, f) {
         return Qt.rgba(a.r + (b.r - a.r) * f, a.g + (b.g - a.g) * f,
@@ -58,49 +61,69 @@ Scope {
         property real corner: 20
         radius: corner
         gradient: Gradient {
-            GradientStop { position: 0; color: Qt.alpha(root.surfaceContainer, 0.70) }
-            GradientStop { position: 1; color: Qt.alpha(root.surfaceTint, 0.70) }
+            GradientStop { position: 0.00; color: root.darkBase }
+            GradientStop { position: 0.55; color: root.mix(root.darkBase, root.primaryContainer, 0.35) }
+            GradientStop { position: 1.00; color: root.mix(root.primaryContainer, root.surfaceTint, 0.38) }
         }
 
         Rectangle {
+            id: surfaceInner
             anchors.fill: parent
             anchors.margins: 1
-            radius: surface.corner - 1
-            gradient: Gradient {
-                GradientStop { position: 0.00; color: root.darkBase }
-                GradientStop { position: 0.52; color: root.surfaceLowest }
-                GradientStop { position: 1.00; color: root.mix(root.surfaceLowest, root.surfaceTint, 0.32) }
-            }
+            radius: Math.max(0, surface.corner - 1)
+            color: root.darkBase
 
             Canvas {
+                id: insetCanvas
                 anchors.fill: parent
+                property color primary: root.primaryContainer
                 property color tint: root.surfaceTint
+                onPrimaryChanged: requestPaint()
                 onTintChanged: requestPaint()
                 onWidthChanged: requestPaint()
                 onHeightChanged: requestPaint()
                 onPaint: {
                     const ctx = getContext("2d")
                     const w = width, h = height
+                    const r = Math.min(surfaceInner.radius, Math.min(w, h) / 2)
                     ctx.reset()
-                    if (w <= 0 || h <= 0) return
-                    const r = Math.min(surface.corner - 1, h / 2)
-                    const k = Math.min(h / 40, 2)
+                    if (w <= 0 || h <= 0 || r <= 0) return
+
                     function dist(x, y) {
-                        const qx = Math.abs(x - w / 2) - (w / 2 - r)
-                        const qy = Math.abs(y - h / 2) - (h / 2 - r)
+                        const qx = Math.abs(x - w / 2) - Math.max(0, w / 2 - r)
+                        const qy = Math.abs(y - h / 2) - Math.max(0, h / 2 - r)
                         const ox = Math.max(qx, 0), oy = Math.max(qy, 0)
                         return Math.sqrt(ox * ox + oy * oy) + Math.min(Math.max(qx, qy), 0) - r
                     }
+
                     for (let y = 0; y < h; y++) {
-                        const lower = Math.max(0, Math.min(1, (y + 0.5 - 0.2 * h) / (0.3 * h)))
-                        if (lower === 0) continue
+                        const vy = (y + 0.5) / h
+                        const vMask1 = Math.pow(Math.max(0, Math.min(1, (vy - 0.12) / 0.88)), 1.45)
+                        const vMask2 = Math.pow(Math.max(0, Math.min(1, (vy - 0.30) / 0.70)), 1.60)
+                        if (vMask1 <= 0.001 && vMask2 <= 0.001) continue
+
                         for (let x = 0; x < w; x++) {
-                            const edge = Math.max(0, Math.min(1, 0.5 - dist(x + 0.5, y + 0.5)))
-                            const t = dist(x + 0.5, y + 0.5 + 3 * k) / (4.5 * k)
-                            const a = 0.56 / (1 + Math.exp(-1.7 * t)) * edge * lower
-                            if (a < 0.004) continue
-                            ctx.fillStyle = Qt.rgba(tint.r, tint.g, tint.b, a)
-                            ctx.fillRect(x, y, 1, 1)
+                            const sd = dist(x + 0.5, y + 0.5)
+                            const edge = Math.max(0, Math.min(1, 0.5 - sd))
+                            if (edge <= 0) continue
+
+                            const d = Math.max(0, -sd)
+
+                            const inward1 = Math.exp(-(d * d) / (2 * 6.5 * 6.5))
+                            const a1 = 0.76 * inward1 * vMask1 * edge
+                            if (a1 > 0.004) {
+                                ctx.fillStyle = Qt.rgba(primary.r, primary.g, primary.b, a1)
+                                ctx.fillRect(x, y, 1, 1)
+                            }
+
+                            const inward2 = Math.exp(-(d * d) / (2 * 3.0 * 3.0))
+                            const capFactor = Math.max(0, (r - Math.min(x + 0.5, w - (x + 0.5))) / r)
+                            const cornerBoost = 0.65 + 0.55 * capFactor
+                            const a2 = Math.min(1, 0.36 * inward2 * vMask2 * cornerBoost) * edge
+                            if (a2 > 0.004) {
+                                ctx.fillStyle = Qt.rgba(tint.r, tint.g, tint.b, a2)
+                                ctx.fillRect(x, y, 1, 1)
+                            }
                         }
                     }
                 }
@@ -199,7 +222,7 @@ Scope {
             x: card.x + card.width - width + 4
             y: 0
             width: 28; height: 28; radius: 8
-            color: root.surfaceLowest
+            color: root.surfaceContainerLowest
 
             Text {
                 anchors.centerIn: parent
